@@ -1,13 +1,41 @@
 
+import os
 from pathlib import Path
+
+from django.core.exceptions import ImproperlyConfigured
 
 BASE_DIR = Path(__file__).resolve().parent.parent
 
-SECRET_KEY = "django-insecure-local-development-key-change-before-deployment"
 
-DEBUG = True
+def _csv_environment_value(name):
+    return [
+        value.strip()
+        for value in os.environ.get(name, "").split(",")
+        if value.strip()
+    ]
 
-ALLOWED_HOSTS = ["localhost", "127.0.0.1"]
+
+DEBUG = os.environ.get("DEBUG", "False").strip().lower() in {
+    "true", "1", "yes", "on"
+}
+
+SECRET_KEY = os.environ.get("DJANGO_SECRET_KEY", "").strip()
+if not SECRET_KEY:
+    raise ImproperlyConfigured("DJANGO_SECRET_KEY must be configured.")
+
+ALLOWED_HOSTS = _csv_environment_value("ALLOWED_HOSTS")
+CORS_ALLOWED_ORIGINS = _csv_environment_value("CORS_ALLOWED_ORIGINS")
+
+if DEBUG:
+    ALLOWED_HOSTS = list(dict.fromkeys(
+        ALLOWED_HOSTS + ["localhost", "127.0.0.1"]
+    ))
+    CORS_ALLOWED_ORIGINS = list(dict.fromkeys(
+        CORS_ALLOWED_ORIGINS + [
+            "http://localhost:5173",
+            "http://127.0.0.1:5173",
+        ]
+    ))
 
 INSTALLED_APPS = [
     "django.contrib.admin",
@@ -85,11 +113,6 @@ USE_TZ = True
 STATIC_URL = "static/"
 
 DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"
-
-CORS_ALLOWED_ORIGINS = [
-    "http://localhost:5173",
-    "http://127.0.0.1:5173",
-]
 
 REST_FRAMEWORK = {
     "DEFAULT_PERMISSION_CLASSES": [
